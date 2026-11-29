@@ -31,8 +31,8 @@ h1{font-size:clamp(32px,10vw,44px);line-height:1.04;margin:0 0 8px;letter-spacin
 .greet{margin:14px 0 0;padding:12px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--ln);font-weight:650}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.chips span,.f button{background:var(--s1);border:1px solid var(--ln);border-radius:99px;padding:6px 12px;font-size:13px;color:var(--mu)}.chips b{color:var(--tx);font-size:15px}
 .card{background:var(--s1);border:1px solid var(--ln);border-radius:22px;padding:16px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--s1);padding:5px;border-radius:20px;border:1px solid var(--ln);margin:18px 0 12px}
-.seg label{position:relative;display:flex}.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}.seg span{display:flex;flex:1;flex-direction:column;justify-content:center;padding:12px;border-radius:15px;text-align:center}.seg small{display:block;color:var(--mu);font-size:12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--s1);padding:5px;border-radius:20px;border:1px solid var(--ln);margin:18px 0 12px}
+.seg label{position:relative;display:flex}.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}.seg span{display:flex;flex:1;flex-direction:column;justify-content:center;padding:12px;border-radius:15px;text-align:center}.seg strong{line-height:1.2}.seg small{display:block;color:var(--mu);font-size:12px}
 .seg input:checked+span{background:var(--g);color:#fff;box-shadow:0 8px 20px #7c5cff55}.seg input:checked+span small{color:#ffffffcc}.seg label:has(:focus-visible){outline:2px solid var(--ac2);border-radius:15px}
 .pick{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:14px 16px;margin-bottom:12px}
 .pick small{grid-column:1/-1;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.1em}.pick span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}.pick i{grid-row:2;grid-column:2;color:var(--ac2);font-style:normal;font-size:26px;align-self:center}
@@ -55,6 +55,9 @@ h1{font-size:clamp(32px,10vw,44px);line-height:1.04;margin:0 0 8px;letter-spacin
 .opt b{flex:none;width:30px;height:30px;border-radius:10px;background:var(--s2);display:grid;place-items:center;font-size:14px}.opt span{padding-top:3px}
 .opt[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,var(--s1))}.opt[aria-pressed=true] b{background:var(--g);color:#fff}
 .hint{color:var(--mu);font-size:13px;text-align:center}
+.opt.training-error{border-color:var(--ko)}
+.opt.training-correct[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--s1))}
+.training-error-text{color:var(--ko);font-weight:700}.training-correct-text{color:var(--ok);font-weight:700}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;padding:14px max(18px,calc((100% - var(--w) + 36px)/2)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
 .dock .ic{width:56px;height:56px;font-size:26px}.dock .mid{flex:1;height:56px;border-radius:16px;border:1px solid var(--ln);background:var(--s1);font-weight:700}.dock .nx{background:var(--g);border:0;color:#fff}
 .tabs{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:24px;background:color-mix(in srgb,var(--s1) 82%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--ln);box-shadow:0 12px 40px #0005;z-index:8}
@@ -118,6 +121,8 @@ const key='prueba-conjunta-xxxv-v1', format='prueba-conjunta-xxxv';
 const view=document.querySelector('#view'), status=document.querySelector('#status'), input=document.querySelector('#import');
 let records=[], screen='home', current=null;
 let syncSetup=()=>{},caps=null;
+const trainerMode='Medley Trainer';
+const modeLabel=mode=>mode==='Medley'?'Medley Test':mode;
 function showScreen(s){
   if(screen!==s)scrollTo(0,0);
   screen=s;document.body.dataset.screen=s;
@@ -207,7 +212,7 @@ function selectExam(available,count,history,mode){
   const fillIn=available.filter(isFillIn);
   const regular=available.filter(q=>!isFillIn(q));
   const fillCount=Math.min(fillIn.length,Math.floor(count/20));
-  if(mode!=='Medley'){
+  if(mode==='Por tema'){
     return shuffle(shuffle(fillIn).slice(0,fillCount).concat(shuffle(regular).slice(0,count-fillCount)));
   }
   const quota=Math.floor(count*15/100);
@@ -241,16 +246,17 @@ function home(){
   showScreen('home');
   const n=records.length,avg=n?records.reduce((s,r)=>s+Number(totals(r).score),0)/n:0;
   view.innerHTML='<section><p class="eb">Ertzaintza / Udaltzaingoa</p><h1>Ope Conjunta</h1>'+(visitorName?'<p class="greet">'+escapeText(greet(visitorName))+'</p>':'')+(n?'<div class="chips"><span><b>'+formatScore(avg)+'</b> nota media</span><span><b>'+n+'</b> '+(n===1?'prueba':'pruebas')+'</span></div>':'')+'</section>'+
-  '<form id="setup"><div class="seg" role="radiogroup" aria-label="Modalidad"><label><input type="radio" name="mode" value="Medley" checked><span><strong>Medley</strong><small>Distintos temas</small></span></label><label><input type="radio" name="mode" value="Por tema"><span><strong>Examen por tema</strong><small>54 temas</small></span></label></div>'+
+  '<form id="setup"><div class="seg" role="radiogroup" aria-label="Modalidad"><label><input type="radio" name="mode" value="Medley" checked><span><strong>Medley Test</strong><small>Distintos temas</small></span></label><label><input type="radio" name="mode" value="Medley Trainer"><span><strong>Medley Trainer</strong><small>Reintentos</small></span></label><label><input type="radio" name="mode" value="Por tema"><span><strong>Examen por tema</strong><small>54 temas</small></span></label></div>'+
   '<button type="button" id="topic-field" class="pick" data-action="topics" hidden><small>Tema</small><span id="topic-label"></span><i aria-hidden="true">›</i></button><input type="hidden" name="topic" value="1">'+
   '<div class="card"><div class="ch">Número de preguntas</div><div class="stepper"><button type="button" class="rb" data-action="step:-1" aria-label="Una menos">−</button><input type="number" name="count" min="1" required inputmode="numeric" aria-label="Número de preguntas"><button type="button" class="rb" data-action="step:1" aria-label="Una más">+</button></div><p id="available" class="muted"></p><div class="quick" id="quick"></div></div>'+
-  '<button class="cta">Empezar examen</button><button type="button" id="use-medley" class="ghost" style="width:100%;margin-top:10px" hidden>Hacer Medley de 50 preguntas</button></form>'+
+  '<button id="start-exam" class="cta">Empezar examen</button><button type="button" id="use-medley" class="ghost" style="width:100%;margin-top:10px" hidden>Hacer Medley Test de 50 preguntas</button></form>'+
   '<div class="rows" role="group" aria-label="Gestión del historial"><button type="button" data-action="export">Exportar historial a otro equipo</button><button type="button" data-action="import">Importar historial de otro equipo</button></div><div class="foot"><p>ERNE EUSKAL POLIZIA · Derechos reservados</p><p>Esta app no sustituye al temario. Si quieres formarte con profesionales, ponte en contacto con erne en <a href="https://www.erne.es" target="_blank" rel="noopener">www.erne.es</a> o @ertzaintza_euskalpolizia_erne</p></div>';
   const form=document.querySelector('#setup'),E=form.elements;
-  const pool=()=>E.mode.value==='Medley'?questions:questions.filter(q=>q.topic===Number(E.topic.value));
+  const pool=()=>E.mode.value==='Por tema'?questions.filter(q=>q.topic===Number(E.topic.value)):questions;
   const maxCount=()=>examCapacity(pool(),E.mode.value==='Por tema'?20:50);
   function sync(){
     const byTopic=E.mode.value==='Por tema',m=maxCount();
+    document.querySelector('#start-exam').textContent=E.mode.value===trainerMode?'Empezar entrenamiento':'Empezar examen';
     document.querySelector('#topic-field').hidden=!byTopic;
     document.querySelector('#topic-label').textContent=topicName(Number(E.topic.value));
     E.count.max=m;E.count.value=Math.min(20,m);
@@ -271,16 +277,33 @@ function home(){
   };
   sync();
 }
+function canJump(index){
+  return Number.isInteger(index) && index>=0 && index<current.items.length &&
+    (current.mode!==trainerMode || current.items.slice(0,index).every(item=>item.answer===0));
+}
+function jump(index){
+  if(!canJump(index)||index===current.index)return;
+  const direction=index>current.index?1:-1;
+  current.index=index;
+  current.wrongAnswer=null;
+  exam(direction);
+}
 function exam(dir){
   showScreen('exam');
   if(dir)scrollTo(0,0);
   const i=current.index,item=current.items[i],q=bank.get(item.id),total=current.items.length,done=current.items.filter(x=>x.answer!==null).length;
-  view.innerHTML='<div class="xbar"><button type="button" class="ic" data-action="home" aria-label="Salir del examen">✕</button><div class="xmid"><b>'+current.mode+'</b><small>'+done+' respondidas</small></div><button type="button" class="fin" data-action="finish">Finalizar</button></div>'+
+  const training=current.mode===trainerMode;
+  const canFinish=!training||done===total;
+  const nextDisabled=!canJump(i+1);
+  const hint=training
+    ? (item.answer===0?'<span class="training-correct-text">Correcto.</span>':current.wrongAnswer!=null?'<span class="training-error-text">Error. Prueba otra respuesta.</span>':'Acierta para pasar a la siguiente pregunta.')
+    : 'Pulsa otra vez la respuesta seleccionada para dejarla en blanco.';
+  view.innerHTML='<div class="xbar"><button type="button" class="ic" data-action="home" aria-label="Salir del examen">✕</button><div class="xmid"><b>' +modeLabel(current.mode)+'</b><small>'+done+' respondidas</small></div><button type="button" class="fin" data-action="finish"'+(canFinish?'':' disabled')+'>Finalizar</button></div>'+
   '<div class="bar" role="progressbar" aria-label="Preguntas respondidas" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><i style="width:'+(done/total*100)+'%"></i></div>'+
   '<section class="q'+(dir?' in':'')+'" style="--d:'+(dir||0)+'"><p class="tag">Pregunta '+(i+1)+' de '+total+'</p><p class="tp">'+escapeText(topicName(q.topic))+'</p><h2>'+escapeText(q.prompt)+'</h2>'+
-  item.order.map((n,j)=>'<button type="button" class="opt" aria-pressed="'+(item.answer===n)+'" data-action="answer:'+n+'"><b>'+String.fromCharCode(65+j)+'</b><span>'+escapeText(q.options[n])+'</span></button>').join('')+
-  '<p class="hint">Pulsa otra vez la respuesta seleccionada para dejarla en blanco.</p>'+(i===total-1?button('Finalizar y guardar','finish','cta'):'')+'</section>'+
-  '<div class="dock"><button type="button" class="ic" aria-label="Pregunta anterior" data-action="jump:'+(i-1)+'"'+(i===0?' disabled':'')+'>‹</button><button type="button" class="mid" data-action="map" aria-label="Ver todas las preguntas">'+(i+1)+' / '+total+' · ▦</button><button type="button" class="ic nx" aria-label="Pregunta siguiente" data-action="jump:'+(i+1)+'"'+(i===total-1?' disabled':'')+'>›</button></div>';
+  item.order.map((n,j)=>'<button type="button" class="opt'+(training&&current.wrongAnswer===n?' training-error':'')+(training&&item.answer===n?' training-correct':'')+'" aria-pressed="'+(item.answer===n)+'" data-action="answer:'+n+'"'+(training&&item.answer===0?' aria-disabled="true"':'')+'><b>'+String.fromCharCode(65+j)+'</b><span>'+escapeText(q.options[n])+'</span></button>').join('')+
+  '<p class="hint" role="status">'+hint+'</p>'+(i===total-1&&canFinish?button(training?'Terminar entrenamiento':'Finalizar y guardar','finish','cta'):'')+'</section>'+
+  '<div class="dock"><button type="button" class="ic" aria-label="Pregunta anterior" data-action="jump:'+(i-1)+'"'+(i===0?' disabled':'')+'>‹</button><button type="button" class="mid" data-action="map" aria-label="Ver todas las preguntas">'+(i+1)+' / '+total+' · ▦</button><button type="button" class="ic nx" aria-label="Pregunta siguiente" data-action="jump:'+(i+1)+'"'+(nextDisabled?' disabled':'')+'>›</button></div>';
 }
 function totals(record){
   let correct=0,wrong=0,blank=0;
@@ -342,7 +365,7 @@ async function openShare(record){
     label(String(scores.reduce((sum,t)=>sum+t[key],0)),1260,60,'#102e55',800,x+144);
     label(metrics[i],1330,32,'#204d84',650,x+144);
   }
-  const detail=record?record.mode+' · '+new Date(record.date).toLocaleDateString('es-ES'):tests.length+(tests.length===1?' prueba':' pruebas');
+  const detail=record?modeLabel(record.mode)+' · '+new Date(record.date).toLocaleDateString('es-ES'):tests.length+(tests.length===1?' prueba':' pruebas');
   label(detail,1510,42,'#d6e8ff',600);
   async function drawCentered(image,top,maxWidth,maxHeight){
     try{
@@ -388,7 +411,7 @@ function result(record){
   showScreen('result');
   const t=totals(record),dash=(Number(t.score)/10*339.29).toFixed(1);
   const bd=x=>x.answer===null?['bl','<span class="badge">— En blanco</span>']:x.answer===0?['ok','<span class="badge b-ok">✓ Acierto</span>']:['ko','<span class="badge b-ko">✕ Fallo</span>'];
-  view.innerHTML='<div class="row"><h1>Resultado</h1><span class="pill">'+record.mode+'</span></div><section class="score"><svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#33d6c3"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="val" cx="60" cy="60" r="54" transform="rotate(-90 60 60)" stroke-dasharray="'+dash+' 400"/></svg><div class="num"><b>'+t.score+'</b><small>/ 10</small></div></section>'+
+  view.innerHTML='<div class="row"><h1>Resultado</h1><span class="pill">' +modeLabel(record.mode)+'</span></div><section class="score"><svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#33d6c3"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="val" cx="60" cy="60" r="54" transform="rotate(-90 60 60)" stroke-dasharray="'+dash+' 400"/></svg><div class="num"><b>'+t.score+'</b><small>/ 10</small></div></section>'+
   '<div class="tiles"><div class="tile t-ok"><b>'+t.correct+'</b><small>✓ Aciertos</small></div><div class="tile t-ko"><b>'+t.wrong+'</b><small>✕ Fallos</small></div><div class="tile"><b>'+t.blank+'</b><small>— En blanco</small></div></div><p class="rule">Acierto +1 · fallo −⅓ · blanco 0</p>'+
   '<div class="acts">'+button('Nuevo examen','home','cta')+button('Compartir','share-result','ghost')+'</div><h2>Corrección</h2>'+
   '<div class="f" role="group" aria-label="Filtrar"><button type="button" class="on" data-action="filter:all">Todas</button><button type="button" data-action="filter:ko">Fallos</button><button type="button" data-action="filter:bl">En blanco</button><button type="button" data-action="filter:ok">Aciertos</button></div>'+
@@ -410,7 +433,7 @@ function history(){
   view.innerHTML='<h1 style="margin-top:22px">Historial</h1><p class="muted">Las pruebas terminadas se guardan aquí. Puedes exportarlas para abrirlas en otro equipo.</p>'+summary+
   (days.size?[...days].map(([day,entries])=>'<section><h2 class="day">'+escapeText(day)+'</h2>'+entries.map(({r,i},position)=>{
     const t=totals(r),s=Number(t.score),c=s<5?'var(--ko)':s<=7?'var(--wa)':'var(--ok)',label=entries.length>1?'Prueba '+(entries.length-position)+' · ':'';
-    return '<article class="card hc"><div class="sc" style="--c:'+c+'"><b>'+t.score+'</b><small>/ 10</small></div><div><b>'+label+r.mode+' · '+timeLabel.format(new Date(r.date))+'</b><p class="muted">'+r.items.length+' preguntas · ✓ '+t.correct+' · ✕ '+t.wrong+' · — '+t.blank+'</p></div><div class="ha">'+button('Ver corrección','result:'+i,'ghost')+button('Compartir','share-test:'+i,'ghost')+'</div></article>';
+    return '<article class="card hc"><div class="sc" style="--c:'+c+'"><b>'+t.score+'</b><small>/ 10</small></div><div><b>'+label +modeLabel(r.mode)+' · '+timeLabel.format(new Date(r.date))+'</b><p class="muted">'+r.items.length+' preguntas · ✓ '+t.correct+' · ✕ '+t.wrong+' · — '+t.blank+'</p></div><div class="ha">'+button('Ver corrección','result:'+i,'ghost')+button('Compartir','share-test:'+i,'ghost')+'</div></article>';
   }).join('')+'</section>').join(''):'<p class="card" style="margin-top:18px">Todavía no hay exámenes guardados.</p>')+button('Resetear todo','reset','ghost danger');
 }
 function exportRecords(){
@@ -476,12 +499,28 @@ document.addEventListener('click',e=>{
   if(screen!=='exam')return;
   const item=current.items[current.index];
   if(cmd==='answer'){
-    const n=Number(value);item.answer=item.answer===n?null:n;exam();
+    const n=Number(value);
+    if(current.mode===trainerMode){
+      if(item.answer===0)return;
+      current.wrongAnswer=n===0?null:n;
+      if(n===0)item.answer=0;
+    }else{
+      item.answer=item.answer===n?null:n;
+    }
+    exam();
     view.querySelector('[data-action="answer:'+n+'"]').focus();
   }
-  if(cmd==='jump'){const n=Number(value),d=n>current.index?1:-1;current.index=n;exam(d)}
+  if(cmd==='jump')jump(Number(value));
   if(cmd==='finish'){
     const blanks=current.items.filter(x=>x.answer===null).length;
+    if(current.mode===trainerMode){
+      if(blanks)return;
+      const count=current.items.length;
+      current=null;
+      showScreen('result');
+      view.innerHTML='<h1>Entrenamiento completado</h1><p class="muted">Medley Trainer · '+count+(count===1?' pregunta acertada':' preguntas acertadas')+'</p>'+button('Volver al inicio','home','cta');
+      return;
+    }
     if(blanks&&!confirm('Quedan '+blanks+' preguntas en blanco. ¿Finalizar?'))return;
     const record={id:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),mode:current.mode,date:new Date().toISOString(),items:current.items};
     records.unshift(record);
@@ -493,9 +532,7 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.isComposing||e.defaultPrevented||screen!=='exam')return;
   if(e.target.closest('nav,input,select,textarea,[contenteditable]'))return;
   e.preventDefault();
-  if(e.repeat||current.index>=current.items.length-1)return;
-  current.index++;
-  exam();
+  if(!e.repeat)jump(current.index+1);
 });
 const topicSheet=document.querySelector('#topic-sheet'),mapSheet=document.querySelector('#map-sheet');
 function renderTopics(q){
@@ -512,10 +549,10 @@ document.addEventListener('click',e=>{
   else if(c==='step'||c==='set'){const m=Number(F.count.max),n=c==='set'?Number(v):(Number(F.count.value)||0)+Number(v);F.count.value=Math.max(1,Math.min(m,n))}
   else if(c==='map'&&current){
     const done=current.items.filter(x=>x.answer!==null).length;
-    mapSheet.innerHTML='<h2>Preguntas</h2><p class="muted">'+done+' respondidas · '+(current.items.length-done)+' en blanco</p><div class="mg">'+current.items.map((x,i)=>'<button type="button" data-action="goto:'+i+'" class="'+(x.answer!==null?'d ':'')+(i===current.index?'c':'')+'">'+(i+1)+'</button>').join('')+'</div><form method="dialog"><button class="ghost" style="width:100%">Cerrar</button></form>';
+    mapSheet.innerHTML='<h2>Preguntas</h2><p class="muted">'+done+' respondidas · '+(current.items.length-done)+' en blanco</p><div class="mg">'+current.items.map((x,i)=>'<button type="button" data-action="goto:'+i+'"'+(canJump(i)?'':' disabled')+' class="'+(x.answer!==null?'d ':'')+(i===current.index?'c':'')+'">'+(i+1)+'</button>').join('')+'</div><form method="dialog"><button class="ghost" style="width:100%">Cerrar</button></form>';
     mapSheet.showModal();
   }
-  else if(c==='goto'&&current){const n=Number(v),d=n>current.index?1:-1;mapSheet.close();if(n!==current.index){current.index=n;exam(d)}}
+  else if(c==='goto'&&current&&canJump(Number(v))){mapSheet.close();jump(Number(v))}
   else if(c==='filter'){view.dataset.f=v;view.querySelectorAll('.f button').forEach(b=>b.classList.toggle('on',b.dataset.action==='filter:'+v))}
 });
 let tx=0,ty=0;
@@ -523,7 +560,7 @@ view.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].c
 view.addEventListener('touchend',e=>{
   if(screen!=='exam'||!current)return;
   const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,n=current.index+(dx<0?1:-1);
-  if(Math.abs(dx)>70&&Math.abs(dy)<45&&n>=0&&n<current.items.length){current.index=n;exam(dx<0?1:-1)}
+  if(Math.abs(dx)>70&&Math.abs(dy)<45)jump(n);
 },{passive:true});
 document.querySelectorAll('dialog:not(#welcome-dialog)').forEach(d=>d.addEventListener('click',e=>{
   const r=d.getBoundingClientRect();
@@ -532,7 +569,7 @@ document.querySelectorAll('dialog:not(#welcome-dialog)').forEach(d=>d.addEventLi
 document.addEventListener('keydown',e=>{
   if(screen!=='exam'||!current||e.target.closest('input,select,textarea')||document.querySelector('dialog[open]'))return;
   const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0,n=current.index+d;
-  if(d&&n>=0&&n<current.items.length){e.preventDefault();current.index=n;exam(d)}
+  if(d&&canJump(n)){e.preventDefault();jump(n)}
 });
 new MutationObserver(()=>{clearTimeout(status._t);if(status.textContent)status._t=setTimeout(()=>status.textContent='',5000)}).observe(status,{childList:true,characterData:true,subtree:true});
 home();
