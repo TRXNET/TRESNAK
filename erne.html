@@ -181,6 +181,9 @@ summary.carrera::-webkit-details-marker { display: none; }
     padding: 14px 24px;
 }
 .carrera-menu[open] { z-index: 2; }
+
+.auth-dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:18px;padding:26px;color:#153f6b;background:#fff;box-shadow:0 20px 70px #0005;font:inherit}
+.auth-dialog::backdrop{background:#14212e99}.auth-dialog h2{margin:0 0 8px}.auth-dialog label{display:block;margin:14px 0}.auth-dialog input{display:block;width:100%;padding:12px;border:1px solid #aebdcb;border-radius:8px;font:inherit;color:#14212e}.auth-actions{display:flex;gap:10px}.auth-actions button{flex:1;padding:12px;border:0;border-radius:8px;font:inherit;cursor:pointer}.auth-submit{background:#153f6b;color:white}.auth-submit:disabled{opacity:.6}.auth-error{min-height:1.5em;color:#a21c25}.auth-cancel{background:#eef1f4;color:#153f6b}
 </style>
 <link rel="icon" type="image/x-icon" href="IA/TRESNAK/ep.ico">
 </head>
@@ -233,6 +236,51 @@ carreraMenu.addEventListener('keydown', event => {
         carreraMenu.querySelector('summary').focus();
     }
 });
+</script>
+
+<dialog class="auth-dialog" id="authDialog" aria-labelledby="authTitle">
+<form id="authForm">
+<h2 id="authTitle">Acceso restringido</h2>
+<p id="authTool"></p>
+<label>Usuario<input id="authUser" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="bizkaia, araba o gipuzkoa"></label>
+<label>Contraseña<input id="authPassword" type="password" autocomplete="current-password" required></label>
+<p class="auth-error" id="authError" role="status" aria-live="polite"></p>
+<div class="auth-actions"><button type="button" class="auth-cancel" id="authCancel">Cancelar</button><button type="submit" class="auth-submit" id="authSubmit">Entrar</button></div>
+</form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+const dialog=document.getElementById('authDialog'), form=document.getElementById('authForm');
+const user=document.getElementById('authUser'), pass=document.getElementById('authPassword'), error=document.getElementById('authError'), submit=document.getElementById('authSubmit');
+const allowed=new Set(['bizkaia','araba','gipuzkoa']);
+let destination=null, attempt=0;
+const client=window.supabase ? window.supabase.createClient('https://kyrhqkvjcswimyejruyz.supabase.co','sb_publishable_a8vqFoOv4Zsl7GDgowZl0Q_rHdTas4d',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'tresnak-auth'}}):null;
+function openFor(link){
+ destination=link.href; attempt++; form.reset(); error.textContent='';submit.disabled=false;
+ document.getElementById('authTool').textContent=link.textContent.trim();
+ if(!dialog.open)dialog.showModal();user.focus();
+}
+for(const link of document.querySelectorAll('nav.buttons a[href]')){
+ link.addEventListener('click',event=>{event.preventDefault();openFor(link)});
+ link.addEventListener('auxclick',event=>{if(event.button===1){event.preventDefault();openFor(link)}});
+}
+document.getElementById('authCancel').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('close',()=>{attempt++;destination=null;pass.value='';submit.disabled=false});
+form.addEventListener('submit',async event=>{
+ event.preventDefault();const name=user.value.trim().toLowerCase();
+ if(!allowed.has(name)){error.textContent='Usuario no autorizado.';return;}
+ if(!client){error.textContent='No se ha podido cargar Supabase. Recarga la página.';return;}
+ const token=++attempt, target=destination;submit.disabled=true;error.textContent='Comprobando acceso…';
+ try{
+ const email=name+'@tresnak.example';
+ const result=await client.auth.signInWithPassword({email,password:pass.value});
+ if(token!==attempt||!dialog.open)return;
+ if(result.error||!result.data.session||result.data.user?.email?.toLowerCase()!==email){error.textContent='Usuario o contraseña incorrectos, o cuenta no disponible.';return;}
+ pass.value='';window.location.assign(target);
+ }catch(e){if(token===attempt)error.textContent='No se ha podido conectar. Comprueba Internet.';}
+ finally{if(token===attempt)submit.disabled=false;}
+});
+})();
 </script>
 </body>
 </html>
