@@ -254,7 +254,7 @@ const dialog=document.getElementById('authDialog'), form=document.getElementById
 const user=document.getElementById('authUser'), pass=document.getElementById('authPassword'), error=document.getElementById('authError'), submit=document.getElementById('authSubmit');
 const allowed=new Set(['bizkaia','araba','gipuzkoa']);
 let destination=null, attempt=0;
-const client=window.supabase ? window.supabase.createClient('https://kyrhqkvjcswimyejruyz.supabase.co','sb_publishable_a8vqFoOv4Zsl7GDgowZl0Q_rHdTas4d',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'tresnak-auth'}}):null;
+const client=window.supabase ? window.supabase.createClient('https://kyrhqkvjcswimyejruyz.supabase.co','sb_publishable_a8vqFoOv4Zsl7GDgowZl0Q_rHdTas4d',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'tresnak-auth-v2',storage:sessionStorage}}):null;
 function openFor(link){
  destination=link.href; attempt++; form.reset(); error.textContent='';submit.disabled=false;
  document.getElementById('authTool').textContent=link.textContent.trim();
